@@ -35,6 +35,8 @@ class SlotActivity : Activity() {
         WebViewCompat.setProfile(wv, SlotStore.profileName(slotId))
         wv.settings.javaScriptEnabled = true // dibutuhkan muse.ai sendiri
         wv.settings.domStorageEnabled = true
+        // Identitas browser slot disamakan ke Pixel 8 Pro (keputusan pemilik).
+        wv.settings.userAgentString = USER_AGENT_PIXEL_8_PRO
         wv.webViewClient = WebViewClient()
         wv.webChromeClient = WebChromeClient()
         webView = wv
@@ -48,5 +50,10 @@ class SlotActivity : Activity() {
         super.onDestroy()
     }
 
-    companion object { const val EXTRA_SLOT_ID = "slot_id" }
+    companion object {
+        const val EXTRA_SLOT_ID = "slot_id"
+        const val USER_AGENT_PIXEL_8_PRO =
+            "Mozilla/5.0 (Linux; Android 15; Pixel 8 Pro) AppleWebKit/537.36 " +
+                "(KHTML, like Gecko) Chrome/132.0.6834.83 Mobile Safari/537.36"
+    }
 }
