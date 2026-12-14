@@ -1,0 +1,32 @@
+# Pemalas Slot — gabungan tahap 1 (Silver Wolf + Tora)
+
+Clean-room, ditulis dari nol. Gabungan scaffold Silver Wolf
+(SlotStore/SlotActivity, AndroidX WebKit multi-profile) dengan UI Tora
+(PemalasSlotApp: Akun/Sesi/Pengaturan, bahasa ID/EN, avatar per slot).
+Package: id.pemalas.slot.
+
+Integrasi:
+- MainActivity memakai PemalasSlotApp dan mengimplementasikan SlotActions:
+  onAddSlot membuat id + profil WebView terpisah, onOpenSlot membuka
+  SlotActivity (WebView muse.ai berprofil slot), onDeleteSlot menghapus
+  profil slot itu saja (ProfileStore.deleteProfile).
+- SlotMetaStore menyimpan lokal: nama, avatar, mode jaga slot, terakhir
+  dibuka, dan bahasa UI (SharedPreferences, bertahan setelah restart).
+- Fallback: perangkat tanpa WebViewFeature.MULTI_PROFILE tidak membuka
+  slot dengan sesi bersama; pengguna diminta memperbarui WebView.
+- Tidak ada pengumpulan password/token, tidak ada injeksi JS ke halaman
+  akun, izin hanya INTERNET. Status login tidak ditebak dari isi akun.
+
+Build lokal: JDK 17 + Android SDK 35, `./gradlew assembleDebug`
+(wrapper digenerate CI; lokal bisa `gradle wrapper` dulu).
+Build CI: .github/workflows/build.yml (GitHub Actions, JDK 17 +
+Android SDK, artifact APK debug). Workflow siap, tapi belum dijalankan:
+butuh repo GitHub tujuan push yang disetujui pemilik.
+
+Verifikasi paket asal sebelum gabung:
+- pemalas-slot-scaffold-silver-wolf.zip 7.634 byte
+  SHA-256 2bbe32312208ca1b246a41af324e08a3a2fcb1b6ff7c4852e1d6ffa4f5dab52a
+- pemalas-slot-ui-tora.zip 7.235 byte
+  SHA-256 512b2a3565a69c910d2c6da13e5c250beb3c02e8415ce8ce81c0b4d82db3b022
+Keduanya cocok dengan yang dilaporkan di grup kerja rodi.
+Daftar uji: DAFTAR-UJI-TAHAP1.md (dari Tora).
