@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         language = SlotMetaStore.language(this)
         reload()
+        KeepAliveService.sync(this)
         val actions = object : SlotActions {
             override fun onAddSlot(name: String) {
                 val id = UUID.randomUUID().toString().take(8)
@@ -53,6 +54,7 @@ class MainActivity : ComponentActivity() {
             override fun onDeleteSlot(slotId: String) {
                 SlotStore.removeSlot(this@MainActivity, slotId)
                 SlotMetaStore.clear(this@MainActivity, slotId)
+                KeepAliveService.sync(this@MainActivity)
                 reload()
             }
             override fun onRenameSlot(slotId: String, name: String) {
@@ -62,7 +64,10 @@ class MainActivity : ComponentActivity() {
                 SlotMetaStore.setAvatar(this@MainActivity, slotId, avatar); reload()
             }
             override fun onKeepAliveChanged(slotId: String, enabled: Boolean) {
-                SlotMetaStore.setKeepAlive(this@MainActivity, slotId, enabled); reload()
+                SlotMetaStore.setKeepAlive(this@MainActivity, slotId, enabled)
+                if (enabled) requestNotificationPermission()
+                KeepAliveService.sync(this@MainActivity)
+                reload()
             }
             override fun onLanguageChanged(languageCode: String) {
                 SlotMetaStore.setLanguage(this@MainActivity, languageCode)
@@ -74,6 +79,15 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 PemalasSlotApp(slots = slots, languageCode = language, actions = actions)
             }
+        }
+    }
+
+    private fun requestNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
         }
     }
 
