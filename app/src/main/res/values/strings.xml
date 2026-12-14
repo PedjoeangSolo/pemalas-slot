@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pemalas Slot</string>
+    <string name="tab_accounts">Akun</string>
+    <string name="tab_sessions">Sesi</string>
+    <string name="tab_settings">Pengaturan</string>
+    <string name="add_slot">Tambah Slot</string>
+    <string name="slot_name">Nama slot</string>
+    <string name="save">Simpan</string>
+    <string name="cancel">Batal</string>
+    <string name="no_slots">Belum ada slot. Tambah slot pertamamu.</string>
+    <string name="status_working">Sedang bekerja</string>
+    <string name="status_active">Aktif</string>
+    <string name="status_not_logged_in">Belum login</string>
+    <string name="open_slot">Buka</string>
+    <string name="change_avatar">Avatar</string>
+    <string name="delete_slot">Hapus</string>
+    <string name="delete_slot_confirm">Hapus slot %1$s? Sesi login slot ini ikut terhapus, slot lain tidak terpengaruh.</string>
+    <string name="never_opened">belum pernah dibuka</string>
+    <string name="last_opened">Terakhir dibuka: %1$s</string>
+    <string name="keep_alive">Jaga slot tetap hidup</string>
+    <string name="keep_alive_note">Menjaga sesi slot ini hidup di latar. Bisa memakai baterai lebih banyak.</string>
+    <string name="language">Bahasa</string>
+    <string name="language_indonesian">Bahasa Indonesia</string>
+    <string name="language_english">English</string>
+    <string name="about">Tentang</string>
+    <string name="about_text">Pemalas Slot adalah aplikasi multi-slot Muse buatan Kumpulan Pemalas. Tiap slot terisolasi, login dilakukan pemilik akun sendiri di muse.ai, dan aplikasi ini tidak pernah meminta atau menyimpan kata sandi/token.</string>
+</resources>
