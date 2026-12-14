@@ -21,7 +21,12 @@ class KeepAliveService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val names = intent?.getStringArrayListExtra(EXTRA_SLOT_NAMES).orEmpty()
+        // Restart START_STICKY datang dengan intent null: bangun ulang
+        // daftar slot terjaga dari penyimpanan, jangan langsung mati.
+        val names = intent?.getStringArrayListExtra(EXTRA_SLOT_NAMES)
+            ?: SlotStore.slotIds(this)
+                .filter { SlotMetaStore.keepAlive(this, it) }
+                .map { SlotMetaStore.name(this, it) }
         if (names.isEmpty()) {
             stopSelf()
             return START_NOT_STICKY

@@ -58,7 +58,9 @@ class MainActivity : ComponentActivity() {
                 reload()
             }
             override fun onRenameSlot(slotId: String, name: String) {
-                SlotMetaStore.setName(this@MainActivity, slotId, name); reload()
+                SlotMetaStore.setName(this@MainActivity, slotId, name)
+                KeepAliveService.sync(this@MainActivity) // nama di notifikasi ikut berubah
+                reload()
             }
             override fun onAvatarChanged(slotId: String, avatar: String) {
                 SlotMetaStore.setAvatar(this@MainActivity, slotId, avatar); reload()
@@ -79,6 +81,22 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 PemalasSlotApp(slots = slots, languageCode = language, actions = actions)
             }
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 7 && grantResults.firstOrNull() !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            android.widget.Toast.makeText(
+                this,
+                "Izin notifikasi ditolak: penjaga slot tetap jalan, " +
+                    "tapi notifikasinya tidak tampil. Aktifkan di Pengaturan aplikasi.",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
         }
     }
 
