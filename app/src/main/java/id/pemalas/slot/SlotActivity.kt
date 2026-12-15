@@ -2,6 +2,11 @@ package id.pemalas.slot
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.net.Uri
 import android.webkit.ValueCallback
@@ -11,6 +16,8 @@ import android.webkit.WebViewClient
 import android.view.Gravity
 import android.view.MotionEvent
 import android.widget.Button
+import android.widget.EditText
+import android.widget.Toast
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.webkit.WebViewCompat
@@ -20,6 +27,7 @@ import androidx.webkit.WebViewCompat
 class SlotActivity : Activity() {
     private var webView: WebView? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var popupDialog: AlertDialog? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -159,12 +167,13 @@ class SlotActivity : Activity() {
         // terasa terjebak tidak bisa ganti slot (laporan King
         // 2026-12-15; referensi fungsi popup dari King, implementasi
         // clean-room sendiri). Tombol bisa digeser bila menutupi
-        // konten web; ketuk = finish() saja — profil/cookie/sesi
+        // konten web; ketuk bersih = menu popup — profil/cookie/sesi
         // slot tidak disentuh.
         val home = Button(this).apply {
-            text = "← Slot"
+            text = "🐾"
             alpha = 0.85f
-            setOnClickListener { finish() }
+            contentDescription = "Menu slot"
+            setOnClickListener { showSlotMenu(wv) }
         }
         val homeParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -188,7 +197,8 @@ class SlotActivity : Activity() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (e.rawX - downX).toInt()
                     val dy = (e.rawY - downY).toInt()
-                    if (kotlin.math.abs(dx) > 12 || kotlin.math.abs(dy) > 12) {
+                    val dragThresholdPx = (12 * resources.displayMetrics.density).toInt()
+                    if (kotlin.math.abs(dx) > dragThresholdPx || kotlin.math.abs(dy) > dragThresholdPx) {
                         dragged = true
                         // Clamp ke dalam root: tombol tidak boleh
                         // digeser keluar layar sampai tak terambil.
@@ -225,6 +235,69 @@ class SlotActivity : Activity() {
         wv.loadUrl("https://muse.ai/")
     }
 
+
+    /** Menu popup dari ketuk bersih tombol melayang. Geser tetap
+     *  geser (logika sentuh di onCreate); Back menutup popup saja. */
+    private fun showSlotMenu(wv: WebView) {
+        val items = arrayOf(
+            "Refresh", "Kembali ke menu", "Broadcast A", "Tutup")
+        popupDialog = AlertDialog.Builder(this)
+            .setTitle("Menu slot")
+            .setItems(items) { dialog, which ->
+                dialog.dismiss()
+                when (which) {
+                    0 -> wv.reload()
+                    1 -> finish()
+                    2 -> showBroadcastDialog()
+                    else -> Unit
+                }
+            }
+            .setOnDismissListener { popupDialog = null }
+            .show()
+    }
+
+    /** Broadcast A: teks sekali pakai untuk disalin/dibagikan.
+     *  Tidak disimpan permanen, tidak diinjeksi ke halaman akun. */
+    private fun showBroadcastDialog() {
+        val input = EditText(this).apply {
+            hint = "Tulis teks broadcast"
+            minLines = 3
+            gravity = Gravity.TOP
+        }
+        popupDialog = AlertDialog.Builder(this)
+            .setTitle("Broadcast A")
+            .setView(input)
+            .setPositiveButton("Bagikan") { _, _ ->
+                val text = input.text.toString()
+                if (text.isBlank()) {
+                    Toast.makeText(this, "Teks kosong",
+                        Toast.LENGTH_SHORT).show()
+                } else {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, text)
+                    }
+                    startActivity(Intent.createChooser(send, "Bagikan"))
+                }
+            }
+            .setNeutralButton("Salin") { _, _ ->
+                val text = input.text.toString()
+                if (text.isBlank()) {
+                    Toast.makeText(this, "Teks kosong",
+                        Toast.LENGTH_SHORT).show()
+                } else {
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE)
+                        as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("Broadcast A", text))
+                    Toast.makeText(this, "Tersalin",
+                        Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Batal", null)
+            .setOnDismissListener { popupDialog = null }
+            .show()
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -237,11 +310,17 @@ class SlotActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (popupDialog?.isShowing == true) {
+            popupDialog?.dismiss()
+            return
+        }
         val wv = webView
         if (wv != null && wv.canGoBack()) wv.goBack() else super.onBackPressed()
     }
 
     override fun onDestroy() {
+        popupDialog?.dismiss()
+        popupDialog = null
         webView?.destroy()
         webView = null
         super.onDestroy()
