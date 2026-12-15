@@ -31,7 +31,7 @@ Verifikasi paket asal sebelum gabung:
 Keduanya cocok dengan yang dilaporkan di grup kerja rodi.
 Daftar uji: DAFTAR-UJI-TAHAP1.md (dari Tora).
 
-## Status 0.3.0 (tahap 6)
+## Status 0.3.1 (tahap 6.1)
 - Slot WebView muse.ai terisolasi per profil; penjaga slot foreground;
   tombol back mengikuti riwayat WebView; file chooser lampiran.
 - Ikon adaptif tiga slot. Unduhan masuk folder Download dengan cookie
@@ -40,4 +40,4 @@ Daftar uji: DAFTAR-UJI-TAHAP1.md (dari Tora).
 - Routing: muse.ai/meta.ai (+subdomain) dan login Google tetap di slot;
   tautan luar main-frame http/https dibuka di browser sistem.
 - Skema non-http main-frame (tel:/mailto:/intent:) diteruskan ke aplikasi sistem.
-- CI GitHub Actions hijau sampai run #18 (tahap 6, versi 0.3.0).
+- CI GitHub Actions hijau untuk versi 0.3.1; APK dirilis sebagai Release v0.3.1.
