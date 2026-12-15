@@ -28,11 +28,14 @@ class SlotActivity : Activity() {
     private var webView: WebView? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var popupDialog: AlertDialog? = null
+    private var currentSlotId: String = ""
+    private var jumpLocked = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val slotId = intent.getStringExtra(EXTRA_SLOT_ID) ?: run { finish(); return }
+        currentSlotId = slotId
 
         if (!SlotStore.ensureProfile(slotId)) {
             // Fallback jelas: perangkat tanpa multi-profile tidak boleh
@@ -50,6 +53,8 @@ class SlotActivity : Activity() {
         WebViewCompat.setProfile(wv, SlotStore.profileName(slotId))
         wv.settings.javaScriptEnabled = true // dibutuhkan muse.ai sendiri
         wv.settings.domStorageEnabled = true
+        wv.settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
+        wv.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
         // Identitas browser slot disamakan ke Pixel 8 Pro (keputusan pemilik).
         wv.settings.userAgentString = USER_AGENT_PIXEL_8_PRO
         wv.webViewClient = object : WebViewClient() {
@@ -239,21 +244,41 @@ class SlotActivity : Activity() {
     /** Menu popup dari ketuk bersih tombol melayang. Geser tetap
      *  geser (logika sentuh di onCreate); Back menutup popup saja. */
     private fun showSlotMenu(wv: WebView) {
-        val items = arrayOf(
-            "Refresh", "Kembali ke menu", "Broadcast A", "Tutup")
-        popupDialog = AlertDialog.Builder(this)
+        popupDialog?.dismiss()
+        // Lompat akun: slot lain dari data lokal (avatar+nama),
+        // slot aktif tidak ditawarkan; satu slot = tanpa bagian ini.
+        val others = SlotStore.slotIds(this).filter { it != currentSlotId }
+        val labels = mutableListOf("Refresh", "Kembali ke menu", "Broadcast A")
+        others.forEach { id ->
+            val nm = SlotMetaStore.name(this, id)
+            val short = if (nm.length > 24) nm.take(23) + "…" else nm
+            labels.add("Lompat: ${SlotMetaStore.avatar(this, id)} $short")
+        }
+        labels.add("Tutup")
+        var dlg: AlertDialog? = null
+        dlg = AlertDialog.Builder(this)
             .setTitle("Menu slot")
-            .setItems(items) { dialog, which ->
+            .setItems(labels.toTypedArray()) { dialog, which ->
                 dialog.dismiss()
-                when (which) {
-                    0 -> wv.reload()
-                    1 -> finish()
-                    2 -> showBroadcastDialog()
+                when {
+                    which == 0 -> wv.reload()
+                    which == 1 -> finish()
+                    which == 2 -> showBroadcastDialog()
+                    which in 3 until 3 + others.size -> {
+                        if (!jumpLocked) {
+                            jumpLocked = true
+                            val target = others[which - 3]
+                            startActivity(Intent(this, SlotActivity::class.java)
+                                .putExtra(EXTRA_SLOT_ID, target))
+                            finish()
+                        }
+                    }
                     else -> Unit
                 }
             }
-            .setOnDismissListener { popupDialog = null }
+            .setOnDismissListener { if (popupDialog === dlg) popupDialog = null }
             .show()
+        popupDialog = dlg
     }
 
     /** Broadcast A: teks sekali pakai untuk disalin/dibagikan.
@@ -264,7 +289,9 @@ class SlotActivity : Activity() {
             minLines = 3
             gravity = Gravity.TOP
         }
-        popupDialog = AlertDialog.Builder(this)
+        popupDialog?.dismiss()
+        var dlg: AlertDialog? = null
+        dlg = AlertDialog.Builder(this)
             .setTitle("Broadcast A")
             .setView(input)
             .setPositiveButton("Bagikan") { _, _ ->
@@ -294,8 +321,9 @@ class SlotActivity : Activity() {
                 }
             }
             .setNegativeButton("Batal", null)
-            .setOnDismissListener { popupDialog = null }
+            .setOnDismissListener { if (popupDialog === dlg) popupDialog = null }
             .show()
+        popupDialog = dlg
     }
 
     @Deprecated("Deprecated in Java")
@@ -317,6 +345,9 @@ class SlotActivity : Activity() {
         val wv = webView
         if (wv != null && wv.canGoBack()) wv.goBack() else super.onBackPressed()
     }
+
+    override fun onPause() { webView?.onPause(); super.onPause() }
+    override fun onResume() { super.onResume(); webView?.onResume() }
 
     override fun onDestroy() {
         popupDialog?.dismiss()
