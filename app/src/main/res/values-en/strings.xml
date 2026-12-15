@@ -25,4 +25,31 @@
     <string name="language_english">English</string>
     <string name="about">About</string>
     <string name="about_text">Pemalas Slot is a multi-slot Muse app by Kumpulan Pemalas. Each slot is isolated, account owners log in themselves at muse.ai, and this app never asks for or stores passwords/tokens.</string>
+
+    <string name="tab_vpn">VPN</string>
+    <string name="vpn_note">One WireGuard VPN for all slots. Import a free .conf config from your own Proton VPN account per country, then connect. Configs contain a private key: never share them with anyone.</string>
+    <string name="vpn_busy">Working on VPN…</string>
+    <string name="vpn_status_active">Active — traffic goes through this country</string>
+    <string name="vpn_status_ready">Config imported, ready to connect</string>
+    <string name="vpn_status_no_config">No config yet</string>
+    <string name="vpn_connect">Connect</string>
+    <string name="vpn_disconnect">Disconnect</string>
+    <string name="vpn_import_config">Import config</string>
+    <string name="vpn_replace_config">Replace config</string>
+    <string name="vpn_import_ok">%1$s config imported.</string>
+    <string name="vpn_import_failed">Config rejected: the file is not a valid WireGuard config. Download the .conf from Proton again and retry.</string>
+    <string name="vpn_connected">%1$s VPN connected.</string>
+    <string name="vpn_connect_failed">Failed to connect %1$s VPN. Check the config and your internet connection, then retry.</string>
+    <string name="vpn_disconnected">VPN disconnected.</string>
+    <string name="vpn_permission_denied">VPN permission denied by the system; VPN not connected.</string>
+    <string name="vpn_country_nl">Netherlands</string>
+    <string name="vpn_country_jp">Japan</string>
+    <string name="vpn_country_ro">Romania</string>
+    <string name="vpn_country_pl">Poland</string>
+    <string name="vpn_country_no">Norway</string>
+    <string name="vpn_country_ch">Switzerland</string>
+    <string name="vpn_country_sg">Singapore</string>
+    <string name="vpn_country_mx">Mexico</string>
+    <string name="vpn_country_ca">Canada</string>
+    <string name="vpn_country_us">United States</string>
 </resources>
