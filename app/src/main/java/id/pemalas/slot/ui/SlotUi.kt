@@ -31,6 +31,19 @@ interface SlotActions {
     fun onKeepAliveChanged(slotId: String, enabled: Boolean)
     /** "id" atau "en"; disimpan persisten oleh scaffold/DataStore. */
     fun onLanguageChanged(languageCode: String)
+    /** Impor config WireGuard .conf untuk profil negara [countryCode]. */
+    fun onImportVpnConfig(countryCode: String)
+    /** Hubungkan negara itu, atau putuskan bila sedang aktif. */
+    fun onToggleVpn(countryCode: String)
 }
 
-enum class SlotTab { ACCOUNTS, SESSIONS, SETTINGS }
+/** Satu profil VPN negara tetap (server gratis Proton). */
+data class VpnProfileUi(
+    val code: String,
+    val nameRes: Int,
+    val flag: String,
+    val hasConfig: Boolean = false,
+    val isActive: Boolean = false,
+)
+
+enum class SlotTab { ACCOUNTS, SESSIONS, VPN, SETTINGS }

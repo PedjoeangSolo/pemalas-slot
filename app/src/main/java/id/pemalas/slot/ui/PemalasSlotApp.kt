@@ -44,6 +44,8 @@ private val AVATAR_CHOICES = listOf("🐯", "😼", "🦊", "🐼", "🦉", "�
 @Composable
 fun PemalasSlotApp(
     slots: List<SlotUi>,
+    vpnProfiles: List<VpnProfileUi>,
+    vpnBusy: Boolean,
     languageCode: String,
     actions: SlotActions,
 ) {
@@ -65,6 +67,12 @@ fun PemalasSlotApp(
                     label = { Text(stringResource(R.string.tab_sessions)) },
                 )
                 NavigationBarItem(
+                    selected = tab == SlotTab.VPN,
+                    onClick = { tab = SlotTab.VPN },
+                    icon = { Text("🛡️") },
+                    label = { Text(stringResource(R.string.tab_vpn)) },
+                )
+                NavigationBarItem(
                     selected = tab == SlotTab.SETTINGS,
                     onClick = { tab = SlotTab.SETTINGS },
                     icon = { Text("⚙️") },
@@ -77,6 +85,7 @@ fun PemalasSlotApp(
             when (tab) {
                 SlotTab.ACCOUNTS -> AccountsScreen(slots, actions)
                 SlotTab.SESSIONS -> SessionsScreen(slots, actions)
+                SlotTab.VPN -> VpnScreen(vpnProfiles, vpnBusy, actions)
                 SlotTab.SETTINGS -> SettingsScreen(languageCode, actions)
             }
         }
@@ -268,5 +277,77 @@ private fun SettingsScreen(languageCode: String, actions: SlotActions) {
             stringResource(R.string.about_text),
             style = MaterialTheme.typography.bodyMedium,
         )
+    }
+}
+
+@Composable
+private fun VpnScreen(profiles: List<VpnProfileUi>, busy: Boolean, actions: SlotActions) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Text(
+            stringResource(R.string.vpn_note),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(Modifier.height(12.dp))
+        if (busy) {
+            Text(
+                stringResource(R.string.vpn_busy),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(profiles, key = { it.code }) { profile ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(profile.flag, style = MaterialTheme.typography.headlineMedium)
+                            Spacer(Modifier.padding(horizontal = 8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(profile.nameRes),
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    when {
+                                        profile.isActive -> stringResource(R.string.vpn_status_active)
+                                        profile.hasConfig -> stringResource(R.string.vpn_status_ready)
+                                        else -> stringResource(R.string.vpn_status_no_config)
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            if (profile.isActive) {
+                                Text("●", style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (profile.isActive) {
+                                Button(
+                                    onClick = { actions.onToggleVpn(profile.code) },
+                                    enabled = !busy,
+                                ) { Text(stringResource(R.string.vpn_disconnect)) }
+                            } else {
+                                Button(
+                                    onClick = { actions.onToggleVpn(profile.code) },
+                                    enabled = !busy && profile.hasConfig,
+                                ) { Text(stringResource(R.string.vpn_connect)) }
+                            }
+                            OutlinedButton(
+                                onClick = { actions.onImportVpnConfig(profile.code) },
+                                enabled = !busy && !profile.isActive,
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (profile.hasConfig) R.string.vpn_replace_config
+                                        else R.string.vpn_import_config
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
