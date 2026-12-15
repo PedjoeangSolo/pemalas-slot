@@ -25,4 +25,31 @@
     <string name="language_english">English</string>
     <string name="about">Tentang</string>
     <string name="about_text">Pemalas Slot adalah aplikasi multi-slot Muse buatan Kumpulan Pemalas. Tiap slot terisolasi, login dilakukan pemilik akun sendiri di muse.ai, dan aplikasi ini tidak pernah meminta atau menyimpan kata sandi/token.</string>
+
+    <string name="tab_vpn">VPN</string>
+    <string name="vpn_note">Satu VPN WireGuard untuk semua slot. Impor config .conf gratis dari akun Proton VPN-mu per negara, lalu hubungkan. Config berisi kunci pribadi: jangan dibagikan ke siapa pun.</string>
+    <string name="vpn_busy">Memproses VPN…</string>
+    <string name="vpn_status_active">Aktif — lalu lintas lewat negara ini</string>
+    <string name="vpn_status_ready">Config terimpor, siap hubungkan</string>
+    <string name="vpn_status_no_config">Belum ada config</string>
+    <string name="vpn_connect">Hubungkan</string>
+    <string name="vpn_disconnect">Putuskan</string>
+    <string name="vpn_import_config">Impor config</string>
+    <string name="vpn_replace_config">Ganti config</string>
+    <string name="vpn_import_ok">Config %1$s terimpor.</string>
+    <string name="vpn_import_failed">Config ditolak: berkas bukan config WireGuard yang sah. Unduh ulang .conf dari Proton lalu coba lagi.</string>
+    <string name="vpn_connected">VPN %1$s terhubung.</string>
+    <string name="vpn_connect_failed">Gagal menghubungkan VPN %1$s. Periksa config dan koneksi internet, lalu coba lagi.</string>
+    <string name="vpn_disconnected">VPN diputuskan.</string>
+    <string name="vpn_permission_denied">Izin VPN ditolak sistem, VPN tidak dihubungkan.</string>
+    <string name="vpn_country_nl">Belanda</string>
+    <string name="vpn_country_jp">Jepang</string>
+    <string name="vpn_country_ro">Rumania</string>
+    <string name="vpn_country_pl">Polandia</string>
+    <string name="vpn_country_no">Norwegia</string>
+    <string name="vpn_country_ch">Swiss</string>
+    <string name="vpn_country_sg">Singapura</string>
+    <string name="vpn_country_mx">Meksiko</string>
+    <string name="vpn_country_ca">Kanada</string>
+    <string name="vpn_country_us">Amerika Serikat</string>
 </resources>
