@@ -175,23 +175,42 @@ class SlotActivity : Activity() {
         }
         var downX = 0f; var downY = 0f
         var startLeft = 0; var startBottom = 0
+        var dragged = false
         home.setOnTouchListener { v, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = e.rawX; downY = e.rawY
                     startLeft = homeParams.leftMargin
                     startBottom = homeParams.bottomMargin
+                    dragged = false
                     false
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = (e.rawX - downX).toInt()
                     val dy = (e.rawY - downY).toInt()
                     if (kotlin.math.abs(dx) > 12 || kotlin.math.abs(dy) > 12) {
-                        homeParams.leftMargin = (startLeft + dx).coerceAtLeast(0)
-                        homeParams.bottomMargin = (startBottom - dy).coerceAtLeast(0)
+                        dragged = true
+                        // Clamp ke dalam root: tombol tidak boleh
+                        // digeser keluar layar sampai tak terambil.
+                        val parent = v.parent as? android.view.View
+                        val maxLeft = ((parent?.width ?: 0) - v.width)
+                            .coerceAtLeast(0)
+                        val maxBottom = ((parent?.height ?: 0) - v.height)
+                            .coerceAtLeast(0)
+                        homeParams.leftMargin =
+                            (startLeft + dx).coerceIn(0, maxLeft)
+                        homeParams.bottomMargin =
+                            (startBottom - dy).coerceIn(0, maxBottom)
                         v.layoutParams = homeParams
                         true
                     } else false
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    // Sesudah digeser, telan UP/CANCEL supaya klik
+                    // finish() tidak ikut jalan: geser ≠ ketuk.
+                    val wasDragged = dragged
+                    dragged = false
+                    wasDragged
                 }
                 else -> false
             }
