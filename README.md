@@ -41,3 +41,32 @@ Daftar uji: DAFTAR-UJI-TAHAP1.md (dari Tora).
   tautan luar main-frame http/https dibuka di browser sistem.
 - Skema non-http main-frame (tel:/mailto:/intent:) diteruskan ke aplikasi sistem.
 - CI GitHub Actions hijau untuk versi 0.3.1; APK dirilis sebagai Release v0.3.1.
+
+## VPN WireGuard (0.4.0)
+
+Tab VPN berisi 10 profil negara server gratis Proton VPN: Belanda,
+Jepang, Rumania, Polandia, Norwegia, Swiss, Singapura, Meksiko, Kanada,
+dan Amerika Serikat. Mesinnya library resmi WireGuard
+(`com.wireguard.android:tunnel`, GoBackend).
+
+Cara mendapatkan config gratis per negara:
+1. Daftar akun gratis di proton.me (tanpa kartu).
+2. Masuk ke account.protonvpn.com → Downloads → WireGuard configuration.
+3. Beri nama config, pilih platform Android, pilih server FREE negara
+   tujuan (mis. US-FREE, SG-FREE, JP-FREE), lalu Create dan unduh
+   berkas .conf-nya. Ulangi untuk tiap negara yang diinginkan.
+4. Di Pemalas Slot, buka tab VPN, ketuk "Impor config" pada negara yang
+   sama, dan pilih berkas .conf tadi. Config divalidasi parser WireGuard
+   sebelum disimpan; berkas tidak sah ditolak.
+5. Ketuk "Hubungkan". Pertama kali Android menampilkan dialog izin VPN
+   sistem; setujui untuk mengaktifkan tunnel.
+
+Peringatan dan batas:
+- Berkas .conf berisi kunci pribadi. Jangan dibagikan ke siapa pun,
+  jangan ditempel ke chat/grup. Config hanya disimpan privat di dalam
+  aplikasi (filesDir/vpn/) dan tidak pernah dikirim ke mana pun.
+- Android hanya mengizinkan satu VPN aktif untuk seluruh HP, jadi VPN
+  ini global untuk semua slot — bukan IP berbeda per slot. Ganti negara
+  berarti tunnel lama diputuskan lalu tunnel negara baru dihubungkan.
+- Akun Proton gratis hanya boleh satu koneksi aktif; jangan memakai
+  config yang sama bersamaan di perangkat lain.
