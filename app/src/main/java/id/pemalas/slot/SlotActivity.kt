@@ -63,9 +63,44 @@ class SlotActivity : Activity() {
                     } catch (e: Exception) { true }
                 }
                 val host = url.host ?: return false
+                // Rantai login Meta lewat Facebook (dilaporkan King
+                // 2026-12-15: tombol Masuk lompat ke Chrome di
+                // www.facebook.com/aymh/...). Hanya host Facebook
+                // persis + jalur login yang tetap di slot; tautan
+                // Facebook lain tetap ke browser sistem.
+                val path = url.path ?: "/"
+                val facebookLogin =
+                    (host == "www.facebook.com" ||
+                     host == "m.facebook.com" ||
+                     host == "facebook.com") &&
+                    (path.startsWith("/aymh/") ||
+                     path.startsWith("/login") ||
+                     path.startsWith("/dialog/") ||
+                     path.startsWith("/oauth") ||
+                     path.startsWith("/checkpoint") ||
+                     path.startsWith("/two_factor") ||
+                     path.startsWith("/recover") ||
+                     Regex("^/v\\d+\\.\\d+/dialog/").containsMatchIn(path))
+                // Rantai login Meta mungkin mampir ke Instagram
+                // (perintah King 2026-12-15: tambahkan sekalian).
+                // Sama sempitnya: host Instagram persis + jalur
+                // login saja; tautan Instagram lain ke browser sistem.
+                val instagramLogin =
+                    (host == "www.instagram.com" ||
+                     host == "m.instagram.com" ||
+                     host == "instagram.com") &&
+                    (path.startsWith("/aymh/") ||
+                     path.startsWith("/accounts/login") ||
+                     path.startsWith("/accounts/onetap") ||
+                     path.startsWith("/accounts/emailsignup") ||
+                     path.startsWith("/accounts/password") ||
+                     path.startsWith("/oauth") ||
+                     path.startsWith("/challenge") ||
+                     path.startsWith("/two_factor"))
                 val internal = host == "muse.ai" || host.endsWith(".muse.ai") ||
                     host == "meta.ai" || host.endsWith(".meta.ai") ||
-                    host == "accounts.google.com"
+                    host == "accounts.google.com" || facebookLogin ||
+                    instagramLogin
                 if (internal) return false
                 return try {
                     startActivity(android.content.Intent(
