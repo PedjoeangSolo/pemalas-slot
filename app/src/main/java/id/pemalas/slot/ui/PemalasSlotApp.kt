@@ -217,6 +217,7 @@ private fun SessionsScreen(slots: List<SlotUi>, actions: SlotActions) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         Text("${slot.avatar} ${slot.name}", style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(4.dp))
                         val lastOpened = slot.lastOpenedAtMillis?.let {
                             DateFormat.getDateTimeInstance().format(Date(it))
                         } ?: stringResource(R.string.never_opened)
