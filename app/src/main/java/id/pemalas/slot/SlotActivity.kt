@@ -40,7 +40,44 @@ class SlotActivity : Activity() {
         wv.settings.domStorageEnabled = true
         // Identitas browser slot disamakan ke Pixel 8 Pro (keputusan pemilik).
         wv.settings.userAgentString = USER_AGENT_PIXEL_8_PRO
-        wv.webViewClient = WebViewClient()
+        wv.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(
+                view: WebView?, request: android.webkit.WebResourceRequest?
+            ): Boolean {
+                val url = request?.url ?: return false
+                val host = url.host ?: return false
+                // muse.ai + subdomainnya tetap di slot; tautan luar
+                // dibuka di browser sistem, sesi slot tidak bocor keluar.
+                val internal = host == "muse.ai" || host.endsWith(".muse.ai") ||
+                    host.endsWith(".meta.ai") || host == "accounts.google.com"
+                if (internal) return false
+                return try {
+                    startActivity(android.content.Intent(
+                        android.content.Intent.ACTION_VIEW, url))
+                    true
+                } catch (e: Exception) { false }
+            }
+        }
+        // Unduhan dari slot masuk folder Download sistem dengan nama berkasnya.
+        wv.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            try {
+                val name = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
+                val request = android.app.DownloadManager.Request(Uri.parse(url))
+                    .setMimeType(mimeType)
+                    .addRequestHeader("User-Agent", userAgent)
+                    .setTitle(name)
+                    .setNotificationVisibility(
+                        android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setDestinationInExternalPublicDir(
+                        android.os.Environment.DIRECTORY_DOWNLOADS, name)
+                (getSystemService(android.app.DownloadManager::class.java)).enqueue(request)
+                android.widget.Toast.makeText(
+                    this, "Mengunduh $name", android.widget.Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                android.widget.Toast.makeText(
+                    this, "Unduhan gagal dimulai", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
         wv.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 view: WebView?, callback: ValueCallback<Array<Uri>>?,
