@@ -30,3 +30,13 @@ Verifikasi paket asal sebelum gabung:
   SHA-256 512b2a3565a69c910d2c6da13e5c250beb3c02e8415ce8ce81c0b4d82db3b022
 Keduanya cocok dengan yang dilaporkan di grup kerja rodi.
 Daftar uji: DAFTAR-UJI-TAHAP1.md (dari Tora).
+
+## Status 0.3.0 (tahap 6)
+- Slot WebView muse.ai terisolasi per profil; penjaga slot foreground;
+  tombol back mengikuti riwayat WebView; file chooser lampiran.
+- Ikon adaptif tiga slot. Unduhan masuk folder Download dengan cookie
+  sesi profil slot itu sendiri (bukan CookieManager global); unduhan
+  blob:/data: dinyatakan belum didukung (tanpa injeksi JS).
+- Routing: muse.ai/meta.ai (+subdomain) dan login Google tetap di slot;
+  tautan luar main-frame http/https dibuka di browser sistem.
+- CI GitHub Actions hijau sampai run #14 (tahap 5); tahap 6 menunggu CI.
