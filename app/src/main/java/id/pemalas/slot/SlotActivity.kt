@@ -45,13 +45,24 @@ class SlotActivity : Activity() {
                 view: WebView?, request: android.webkit.WebResourceRequest?
             ): Boolean {
                 val url = request?.url ?: return false
-                val host = url.host ?: return false
                 // muse.ai + subdomainnya tetap di slot; tautan luar
                 // dibuka di browser sistem, sesi slot tidak bocor keluar.
-                // Hanya navigasi main-frame http/https yang di-routing;
-                // sub-frame dan skema lain (tel:, mailto:, intent:) dibiarkan.
+                // Sub-frame dibiarkan di WebView. Skema non-http(s) dari
+                // main-frame (tel:, mailto:, intent:) diteruskan ke
+                // aplikasi sistem, bukan dibiarkan mati di slot.
                 if (request?.isForMainFrame != true) return false
-                if (url.scheme != "http" && url.scheme != "https") return false
+                if (url.scheme != "http" && url.scheme != "https") {
+                    return try {
+                        val i = if (url.scheme == "intent")
+                            android.content.Intent.parseUri(
+                                url.toString(),
+                                android.content.Intent.URI_INTENT_SCHEME)
+                        else android.content.Intent(
+                            android.content.Intent.ACTION_VIEW, url)
+                        startActivity(i); true
+                    } catch (e: Exception) { true }
+                }
+                val host = url.host ?: return false
                 val internal = host == "muse.ai" || host.endsWith(".muse.ai") ||
                     host == "meta.ai" || host.endsWith(".meta.ai") ||
                     host == "accounts.google.com"
