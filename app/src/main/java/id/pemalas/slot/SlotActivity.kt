@@ -77,6 +77,11 @@ class SlotActivity : Activity() {
                 val request = android.app.DownloadManager.Request(Uri.parse(url))
                     .setMimeType(mimeType)
                     .addRequestHeader("User-Agent", userAgent)
+                    .setTitle(name)
+                    .setNotificationVisibility(
+                        android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setDestinationInExternalPublicDir(
+                        android.os.Environment.DIRECTORY_DOWNLOADS, name)
                 // Cookie sesi hanya dari profil slot ini sendiri (bukan
                 // CookieManager global), supaya unduhan terautentikasi
                 // jalan tanpa sesi bocor antar-slot.
@@ -91,11 +96,6 @@ class SlotActivity : Activity() {
                             "bila berkasnya halaman login, unduh dari dalam akun",
                         android.widget.Toast.LENGTH_LONG).show()
                 }
-                    .setTitle(name)
-                    .setNotificationVisibility(
-                        android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    .setDestinationInExternalPublicDir(
-                        android.os.Environment.DIRECTORY_DOWNLOADS, name)
                 (getSystemService(android.app.DownloadManager::class.java)).enqueue(request)
                 android.widget.Toast.makeText(
                     this, "Mengunduh $name", android.widget.Toast.LENGTH_SHORT).show()
