@@ -48,8 +48,13 @@ class SlotActivity : Activity() {
                 val host = url.host ?: return false
                 // muse.ai + subdomainnya tetap di slot; tautan luar
                 // dibuka di browser sistem, sesi slot tidak bocor keluar.
+                // Hanya navigasi main-frame http/https yang di-routing;
+                // sub-frame dan skema lain (tel:, mailto:, intent:) dibiarkan.
+                if (request?.isForMainFrame != true) return false
+                if (url.scheme != "http" && url.scheme != "https") return false
                 val internal = host == "muse.ai" || host.endsWith(".muse.ai") ||
-                    host.endsWith(".meta.ai") || host == "accounts.google.com"
+                    host == "meta.ai" || host.endsWith(".meta.ai") ||
+                    host == "accounts.google.com"
                 if (internal) return false
                 return try {
                     startActivity(android.content.Intent(
@@ -60,11 +65,32 @@ class SlotActivity : Activity() {
         }
         // Unduhan dari slot masuk folder Download sistem dengan nama berkasnya.
         wv.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            if (url.startsWith("blob:") || url.startsWith("data:")) {
+                // Tanpa injeksi JS, unduhan blob/data tidak bisa diambil.
+                android.widget.Toast.makeText(
+                    this, "Unduhan jenis ini belum didukung di slot",
+                    android.widget.Toast.LENGTH_LONG).show()
+                return@setDownloadListener
+            }
             try {
                 val name = android.webkit.URLUtil.guessFileName(url, contentDisposition, mimeType)
                 val request = android.app.DownloadManager.Request(Uri.parse(url))
                     .setMimeType(mimeType)
                     .addRequestHeader("User-Agent", userAgent)
+                // Cookie sesi hanya dari profil slot ini sendiri (bukan
+                // CookieManager global), supaya unduhan terautentikasi
+                // jalan tanpa sesi bocor antar-slot.
+                val cookie = try {
+                    WebViewCompat.getProfile(wv).cookieManager.getCookie(url)
+                } catch (e: Exception) { null }
+                if (!cookie.isNullOrEmpty()) {
+                    request.addRequestHeader("Cookie", cookie)
+                } else {
+                    android.widget.Toast.makeText(
+                        this, "Unduhan tanpa sesi login slot; " +
+                            "bila berkasnya halaman login, unduh dari dalam akun",
+                        android.widget.Toast.LENGTH_LONG).show()
+                }
                     .setTitle(name)
                     .setNotificationVisibility(
                         android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
