@@ -8,6 +8,10 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.view.Gravity
+import android.view.MotionEvent
+import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.webkit.WebViewCompat
 
@@ -148,7 +152,57 @@ class SlotActivity : Activity() {
             }
         }
         webView = wv
-        setContentView(wv)
+        // Tombol melayang "← Slot": jalan pulang ke menu utama yang
+        // pasti, kapan pun, tanpa memakan tinggi layar. Tanpa ini
+        // layar slot WebView full-screen dan Back HP hanya mundur
+        // riwayat web (panjang habis login), sehingga pengguna
+        // terasa terjebak tidak bisa ganti slot (laporan King
+        // 2026-12-15; referensi fungsi popup dari King, implementasi
+        // clean-room sendiri). Tombol bisa digeser bila menutupi
+        // konten web; ketuk = finish() saja — profil/cookie/sesi
+        // slot tidak disentuh.
+        val home = Button(this).apply {
+            text = "← Slot"
+            alpha = 0.85f
+            setOnClickListener { finish() }
+        }
+        val homeParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.START).apply {
+            leftMargin = 24
+            bottomMargin = 96
+        }
+        var downX = 0f; var downY = 0f
+        var startLeft = 0; var startBottom = 0
+        home.setOnTouchListener { v, e ->
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX; downY = e.rawY
+                    startLeft = homeParams.leftMargin
+                    startBottom = homeParams.bottomMargin
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = (e.rawX - downX).toInt()
+                    val dy = (e.rawY - downY).toInt()
+                    if (kotlin.math.abs(dx) > 12 || kotlin.math.abs(dy) > 12) {
+                        homeParams.leftMargin = (startLeft + dx).coerceAtLeast(0)
+                        homeParams.bottomMargin = (startBottom - dy).coerceAtLeast(0)
+                        v.layoutParams = homeParams
+                        true
+                    } else false
+                }
+                else -> false
+            }
+        }
+        val root = FrameLayout(this).apply {
+            addView(wv, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(home, homeParams)
+        }
+        setContentView(root)
         wv.loadUrl("https://muse.ai/")
     }
 
