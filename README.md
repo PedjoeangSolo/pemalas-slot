@@ -39,4 +39,5 @@ Daftar uji: DAFTAR-UJI-TAHAP1.md (dari Tora).
   blob:/data: dinyatakan belum didukung (tanpa injeksi JS).
 - Routing: muse.ai/meta.ai (+subdomain) dan login Google tetap di slot;
   tautan luar main-frame http/https dibuka di browser sistem.
-- CI GitHub Actions hijau sampai run #14 (tahap 5); tahap 6 menunggu CI.
+- Skema non-http main-frame (tel:/mailto:/intent:) diteruskan ke aplikasi sistem.
+- CI GitHub Actions hijau sampai run #18 (tahap 6, versi 0.3.0).
