@@ -1,11 +1,16 @@
 package id.pemalas.slot
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
+import android.net.VpnService
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +18,7 @@ import androidx.compose.runtime.setValue
 import id.pemalas.slot.ui.PemalasSlotApp
 import id.pemalas.slot.ui.SlotActions
 import id.pemalas.slot.ui.SlotUi
+import id.pemalas.slot.ui.VpnProfileUi
 import java.util.Locale
 import java.util.UUID
 
@@ -21,7 +27,33 @@ import java.util.UUID
  *  (SharedPreferences). Status login tidak ditebak dari isi akun. */
 class MainActivity : ComponentActivity() {
     private var slots by mutableStateOf<List<SlotUi>>(emptyList())
+    private var vpnProfiles by mutableStateOf<List<VpnProfileUi>>(emptyList())
+    private var vpnBusy by mutableStateOf(false)
     private var language by mutableStateOf("id")
+    private var pendingImportCode: String? = null
+    private var pendingConnectCode: String? = null
+
+    private val importConfigLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        val code = pendingImportCode
+        pendingImportCode = null
+        if (uri != null && code != null) importVpnConfig(code, uri)
+    }
+
+    private val vpnPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val code = pendingConnectCode
+        pendingConnectCode = null
+        if (code != null) {
+            if (result.resultCode == Activity.RESULT_OK) {
+                connectVpn(code)
+            } else {
+                toast(getString(R.string.vpn_permission_denied))
+            }
+        }
+    }
 
     override fun attachBaseContext(newBase: Context) {
         val lang = SlotMetaStore.language(newBase)
@@ -36,6 +68,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         language = SlotMetaStore.language(this)
         reload()
+        reloadVpn()
+        VpnEngine.onExternalStateChanged = { runOnUiThread { reloadVpn() } }
         KeepAliveService.sync(this)
         val actions = object : SlotActions {
             override fun onAddSlot(name: String) {
@@ -76,10 +110,37 @@ class MainActivity : ComponentActivity() {
                 language = languageCode
                 recreate()
             }
+            override fun onImportVpnConfig(countryCode: String) {
+                if (vpnBusy) return
+                pendingImportCode = countryCode
+                // .conf tidak punya MIME baku; terima berkas apa pun,
+                // isi divalidasi parser WireGuard sebelum disimpan.
+                importConfigLauncher.launch(arrayOf("*/*"))
+            }
+            override fun onToggleVpn(countryCode: String) {
+                if (vpnBusy) return
+                if (VpnEngine.activeCode == countryCode) {
+                    disconnectVpn()
+                } else {
+                    val prepareIntent = VpnService.prepare(this@MainActivity)
+                    if (prepareIntent != null) {
+                        pendingConnectCode = countryCode
+                        vpnPermissionLauncher.launch(prepareIntent)
+                    } else {
+                        connectVpn(countryCode)
+                    }
+                }
+            }
         }
         setContent {
             MaterialTheme {
-                PemalasSlotApp(slots = slots, languageCode = language, actions = actions)
+                PemalasSlotApp(
+                    slots = slots,
+                    vpnProfiles = vpnProfiles,
+                    vpnBusy = vpnBusy,
+                    languageCode = language,
+                    actions = actions,
+                )
             }
         }
     }
@@ -106,6 +167,100 @@ class MainActivity : ComponentActivity() {
             android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
+        }
+    }
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    private fun countryName(code: String): String =
+        VpnCountries.byCode(code)?.let { getString(it.nameRes) } ?: code.uppercase()
+
+    private fun importVpnConfig(code: String, uri: Uri) {
+        vpnBusy = true
+        reloadVpn()
+        Thread {
+            val error = try {
+                // Baca terbatas: config sah jauh di bawah 128 KB, berkas
+                // raksasa ditolak tanpa dimuat penuh ke memori.
+                val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                    val buffer = ByteArray(128 * 1024 + 1)
+                    var total = 0
+                    while (total < buffer.size) {
+                        val read = input.read(buffer, total, buffer.size - total)
+                        if (read < 0) break
+                        total += read
+                    }
+                    buffer.copyOf(total)
+                } ?: throw IllegalStateException("Berkas tidak bisa dibaca")
+                VpnConfigStore.importConfig(this, code, bytes)
+                null
+            } catch (e: Exception) {
+                e
+            }
+            runOnUiThread {
+                vpnBusy = false
+                reloadVpn()
+                if (error == null) {
+                    toast(getString(R.string.vpn_import_ok, countryName(code)))
+                } else {
+                    toast(getString(R.string.vpn_import_failed))
+                }
+            }
+        }.start()
+    }
+
+    private fun connectVpn(code: String) {
+        if (vpnBusy) return
+        vpnBusy = true
+        reloadVpn()
+        Thread {
+            val error = try {
+                VpnEngine.connect(this, code)
+                null
+            } catch (e: Exception) {
+                e
+            }
+            runOnUiThread {
+                vpnBusy = false
+                reloadVpn()
+                if (error == null) {
+                    toast(getString(R.string.vpn_connected, countryName(code)))
+                } else {
+                    toast(getString(R.string.vpn_connect_failed, countryName(code)))
+                }
+            }
+        }.start()
+    }
+
+    private fun disconnectVpn() {
+        if (vpnBusy) return
+        vpnBusy = true
+        reloadVpn()
+        Thread {
+            try {
+                VpnEngine.disconnect(this)
+            } catch (e: Exception) {
+                // Tunnel tetap dianggap putus; status dibaca ulang di bawah.
+            }
+            runOnUiThread {
+                vpnBusy = false
+                reloadVpn()
+                toast(getString(R.string.vpn_disconnected))
+            }
+        }.start()
+    }
+
+    private fun reloadVpn() {
+        vpnProfiles = VpnCountries.all.map { country ->
+            VpnProfileUi(
+                code = country.code,
+                nameRes = country.nameRes,
+                flag = country.flag,
+                hasConfig = VpnConfigStore.hasConfig(this, country.code),
+                isActive = VpnEngine.activeCode == country.code,
+            )
         }
     }
 
